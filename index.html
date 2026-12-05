@@ -86,7 +86,7 @@
             </button>
         </nav>
         <div class="p-4 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-            <span>FinTrack v1.3.0</span>
+            <span>FinTrack v1.3.1</span>
             <span id="net-status-desktop" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online
             </span>
@@ -129,7 +129,7 @@
                 <!-- Balance -->
                 <div id="balance-card" class="bg-indigo-600 rounded-2xl p-4 md:p-5 text-white shadow-xl transition-colors">
                     <div class="flex justify-between items-center mb-1 gap-2">
-                        <p class="text-[9px] uppercase font-bold opacity-80 truncate">Saldo Utama &bull; <span id="active-book-label">Kas Keluarga</span></p>
+                        <p class="text-[9px] uppercase font-bold opacity-80 truncate">Saldo Utama &bull; <span id="active-book-label">Dompet Utama</span></p>
                         <button onclick="resyncSummary()" title="Hitung ulang saldo & cashbon dari seluruh transaksi" class="text-[10px] bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-lg font-bold flex items-center gap-1 transition">
                             <i id="resync-icon" class="fas fa-rotate"></i>
                             <span class="hidden sm:inline">Sinkron</span>
@@ -324,7 +324,7 @@
                         <h1 class="text-2xl md:text-4xl font-black text-slate-900 tracking-tight mb-1">LAPORAN KEUANGAN</h1>
                         <div class="flex flex-wrap items-center gap-2">
                             <div class="inline-flex items-center px-2.5 py-0.5 bg-slate-900 text-white rounded-full text-[9px] font-black uppercase tracking-widest" id="report-book-name">
-                                MODUL: KAS KELUARGA
+                                MODUL: DOMPET UTAMA
                             </div>
                             <div class="inline-flex items-center px-2 py-0.5 bg-primary/10 text-primary rounded-full text-[9px] font-black uppercase tracking-widest" id="report-period-text">
                                 PERIODE: FEBRUARI 2024
@@ -529,14 +529,24 @@
 
         const DEFAULT_BOOKS = [
             {
-                id: 'kas-keluarga',
+                id: 'dompet-utama',
                 isDefault: true,
-                name: 'Kas Keluarga',
-                icon: 'fa-house',
+                name: 'Dompet Utama',
+                icon: 'fa-wallet',
                 color: 'indigo',
                 categories: {
                     pemasukan: ['Gaji', 'Usaha', 'Bonus', 'Transfer Masuk', 'Lainnya'],
                     pengeluaran: ['Makan & Minum', 'Belanja Harian', 'Tagihan & Listrik', 'Transportasi', 'Kesehatan', 'Pendidikan', 'Transfer Keluar', 'Lainnya']
+                }
+            },
+            {
+                id: 'tabungan-keluarga',
+                name: 'Tabungan Keluarga',
+                icon: 'fa-piggy-bank',
+                color: 'sky',
+                categories: {
+                    pemasukan: ['Setoran Tabungan', 'Transfer Masuk', 'Bonus', 'Lainnya'],
+                    pengeluaran: ['Dana Darurat', 'Kebutuhan Keluarga', 'Transfer Keluar', 'Lainnya']
                 }
             },
             {
@@ -585,7 +595,8 @@
         };
 
         let books = [...DEFAULT_BOOKS];
-        let activeBookId = localStorage.getItem('fintrack_active_book') || 'kas-keluarga';
+        const rawStoredBook = localStorage.getItem('fintrack_active_book');
+        let activeBookId = !rawStoredBook || rawStoredBook === 'kas-keluarga' ? 'dompet-utama' : rawStoredBook;
 
         let monthTransactions = [];
         let allTransactionsFallback = null;
@@ -616,15 +627,17 @@
             'bg-slate-500'
         ];
 
-        const getTxCollectionRef = (bookId) => bookId === 'kas-keluarga'
+        const isDefaultBookId = (bookId) => bookId === 'dompet-utama' || bookId === 'kas-keluarga';
+
+        const getTxCollectionRef = (bookId) => isDefaultBookId(bookId)
             ? collection(db, 'artifacts', appId, 'transactions')
             : collection(db, 'artifacts', appId, 'books', bookId, 'transactions');
 
-        const getTxDocRef = (bookId, txId) => bookId === 'kas-keluarga'
+        const getTxDocRef = (bookId, txId) => isDefaultBookId(bookId)
             ? doc(db, 'artifacts', appId, 'transactions', txId)
             : doc(db, 'artifacts', appId, 'books', bookId, 'transactions', txId);
 
-        const getSummaryDocRef = (bookId) => bookId === 'kas-keluarga'
+        const getSummaryDocRef = (bookId) => isDefaultBookId(bookId)
             ? doc(db, 'artifacts', appId, 'meta', 'summary')
             : doc(db, 'artifacts', appId, 'books', bookId, 'meta', 'summary');
 
@@ -1015,7 +1028,7 @@
 
         const switchBook = (bookId, force = false) => {
             const exists = books.some(b => b.id === bookId);
-            const targetId = exists ? bookId : (books[0]?.id || 'kas-keluarga');
+            const targetId = exists ? bookId : (books[0]?.id || 'dompet-utama');
             if (!force && targetId === activeBookId) return;
 
             activeBookId = targetId;
@@ -1044,13 +1057,35 @@
                 if (!booksSnap.exists()) {
                     await setDoc(booksRef, {
                         items: DEFAULT_BOOKS,
+                        migratedV131: true,
                         updatedAt: serverTimestamp()
                     });
                 } else {
                     const data = booksSnap.data();
-                    if (Array.isArray(data.items) && data.items.length > 0) {
-                        books = data.items;
+                    let items = Array.isArray(data.items) && data.items.length > 0 ? [...data.items] : [...DEFAULT_BOOKS];
+
+                    if (!data.migratedV131) {
+                        items = items.map((b) => {
+                            if (b.id !== 'kas-keluarga') return b;
+                            return {
+                                ...b,
+                                id: 'dompet-utama',
+                                isDefault: true,
+                                name: b.name === 'Kas Keluarga' ? 'Dompet Utama' : b.name,
+                                icon: b.icon === 'fa-house' ? 'fa-wallet' : b.icon
+                            };
+                        });
+                        if (!items.some(b => b.id === 'tabungan-keluarga')) {
+                            const insertIdx = items.some(b => b.id === 'dompet-utama') ? 1 : 0;
+                            items.splice(insertIdx, 0, DEFAULT_BOOKS[1]);
+                        }
+                        await setDoc(booksRef, {
+                            items,
+                            migratedV131: true,
+                            updatedAt: serverTimestamp()
+                        });
                     }
+                    books = items;
                 }
 
                 if (unsubscribeBooks) { unsubscribeBooks(); unsubscribeBooks = null; }
@@ -1060,7 +1095,7 @@
                     if (Array.isArray(data.items) && data.items.length > 0) {
                         books = data.items;
                         if (!books.some(b => b.id === activeBookId)) {
-                            switchBook('kas-keluarga', true);
+                            switchBook('dompet-utama', true);
                         } else {
                             renderBookSwitcher();
                             populateCategories(document.getElementById('inp-type').value);
@@ -1173,7 +1208,7 @@
                 const expCats = (book.categories?.pengeluaran || []).filter(c => c !== 'Transfer Keluar');
                 document.getElementById('book-exp-cats').value = expCats.join(', ');
                 titleEl.innerHTML = '<i class="fas fa-sliders text-primary"></i> Edit Modul';
-                if (!book.isDefault && book.id !== 'kas-keluarga' && books.length > 1) {
+                if (!book.isDefault && !isDefaultBookId(book.id) && books.length > 1) {
                     deleteBtn.classList.remove('hidden');
                 } else {
                     deleteBtn.classList.add('hidden');
@@ -1276,6 +1311,7 @@
 
                 await setDoc(doc(db, 'artifacts', appId, 'meta', 'books'), {
                     items: nextBooks,
+                    migratedV131: true,
                     updatedAt: serverTimestamp()
                 });
 
@@ -1296,7 +1332,7 @@
         window.deleteCurrentBook = async () => {
             const bookId = document.getElementById('book-edit-id').value;
             const book = books.find(b => b.id === bookId);
-            if (!book || book.isDefault || book.id === 'kas-keluarga' || books.length <= 1) {
+            if (!book || book.isDefault || isDefaultBookId(book.id) || books.length <= 1) {
                 showBookWarning('Modul utama tidak dapat dihapus.');
                 return;
             }
@@ -1320,13 +1356,14 @@
                 const nextBooks = books.filter(b => b.id !== bookId);
                 await setDoc(doc(db, 'artifacts', appId, 'meta', 'books'), {
                     items: nextBooks,
+                    migratedV131: true,
                     updatedAt: serverTimestamp()
                 });
 
                 books = nextBooks;
                 reportMonthCache.clear();
                 window.closeBookModal();
-                switchBook('kas-keluarga', true);
+                switchBook('dompet-utama', true);
             } catch (err) {
                 console.error("Gagal menghapus modul:", err);
                 showBookWarning('Gagal menghapus modul. Periksa koneksi Anda.');
@@ -1786,7 +1823,7 @@
             const activeBook = getActiveBook();
             const payload = {
                 app: 'FinTrack',
-                version: '1.3.0',
+                version: '1.3.1',
                 exportedAt: new Date().toISOString(),
                 book: {
                     id: bookId || activeBook.id,
