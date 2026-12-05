@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fintrack-cache-v5';
+const CACHE_NAME = 'fintrack-cache-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
