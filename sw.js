@@ -1,8 +1,12 @@
-const CACHE_NAME = 'fintrack-cache-v4';
+const CACHE_NAME = 'fintrack-cache-v5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './manifest.json'
+  './styles.css',
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png'
 ];
 
 // Tahap Install: Menyimpan aset dasar ke dalam memori cadangan (cache)

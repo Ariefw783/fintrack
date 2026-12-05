@@ -2,34 +2,18 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Finance Tracker Pro</title>
     
     <!-- PWA Manifest & Theme Color -->
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="https://cdn.jsdelivr.net/gh/facebook/create-react-app@main/packages/cra-template/template/public/logo192.png"> <!-- Ikon Apple dari internet -->
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
     <meta name="theme-color" content="#4f46e5">
 
-    <!-- Libraries -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Libraries & Compiled Styles -->
+    <link rel="stylesheet" href="./styles.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/locale/id.js"></script>
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#4f46e5',
-                        dark: '#0f172a',
-                        success: '#10b981',
-                        danger: '#ef4444'
-                    }
-                }
-            }
-        }
-    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     
     <style>
@@ -98,20 +82,28 @@
                 <i class="fas fa-file-invoice"></i> Laporan
             </button>
         </nav>
-        <div class="p-4 border-t border-slate-800 text-[10px] text-slate-500 font-semibold">
-            FinTrack v1.1.0
+        <div class="p-4 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+            <span>FinTrack v1.2.0</span>
+            <span id="net-status-desktop" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online
+            </span>
         </div>
     </aside>
 
     <!-- Main Content -->
     <main class="flex-1 h-full overflow-y-auto relative w-full pb-32 md:pb-8">
-        <!-- Mobile Header (Ditambahkan Tombol Instal di Sebelah Judul) -->
+        <!-- Mobile Header (Ditambahkan Status Jaringan & Tombol Instal di Sebelah Judul) -->
         <div class="md:hidden bg-dark text-white p-4 flex justify-between items-center sticky top-0 z-30 shadow-md gap-2">
-            <h1 class="font-bold text-sm"><i class="fas fa-wallet text-primary mr-1"></i>PENGELOLA KEUANGAN MAMA FITRI</h1>
-            <!-- Tombol Instalasi PWA (Secara default disembunyikan sampai dideteksi oleh browser) -->
-            <button id="pwa-install-btn" class="hidden bg-primary hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-lg active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap">
-                <i class="fas fa-download"></i> INSTAL
-            </button>
+            <h1 class="font-bold text-xs sm:text-sm truncate"><i class="fas fa-wallet text-primary mr-1"></i>PENGELOLA KEUANGAN MAMA FITRI</h1>
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="net-status-mobile" class="inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 whitespace-nowrap">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online
+                </span>
+                <!-- Tombol Instalasi PWA (Secara default disembunyikan sampai dideteksi oleh browser) -->
+                <button id="pwa-install-btn" class="hidden bg-primary hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold shadow-lg active:scale-95 transition flex items-center gap-1 shrink-0 whitespace-nowrap">
+                    <i class="fas fa-download"></i> INSTAL
+                </button>
+            </div>
         </div>
 
         <div class="p-3 md:p-6 max-w-6xl mx-auto space-y-4 md:space-y-6">
@@ -120,7 +112,13 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
                 <!-- Balance -->
                 <div class="bg-indigo-600 rounded-2xl p-4 md:p-5 text-white shadow-xl">
-                    <p class="text-[9px] uppercase font-bold opacity-80 mb-1">Saldo Utama</p>
+                    <div class="flex justify-between items-center mb-1">
+                        <p class="text-[9px] uppercase font-bold opacity-80">Saldo Utama</p>
+                        <button onclick="resyncSummary()" title="Hitung ulang saldo & cashbon dari seluruh transaksi" class="text-[10px] bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-lg font-bold flex items-center gap-1 transition">
+                            <i id="resync-icon" class="fas fa-rotate"></i>
+                            <span class="hidden sm:inline">Sinkron</span>
+                        </button>
+                    </div>
                     <h2 id="display-balance" class="text-xl md:text-2xl font-black truncate">Rp 0</h2>
                     <div class="mt-3 flex gap-3 text-[10px] opacity-90 overflow-hidden">
                         <div class="truncate"><i class="fas fa-arrow-up text-emerald-300"></i> <span id="display-income">Rp 0</span></div>
@@ -153,11 +151,23 @@
                 </div>
             </div>
 
+            <!-- Category Summary Chart -->
+            <div id="category-chart-card" class="hidden bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-chart-bar text-primary"></i> Pengeluaran per Kategori
+                    </h3>
+                    <span class="text-[9px] font-bold text-slate-400 uppercase">Bulan Terpilih</span>
+                </div>
+                <div id="category-chart-body" class="space-y-2.5"></div>
+            </div>
+
             <!-- Transactions List -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div class="px-4 py-3 border-b border-slate-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2">
                     <h3 class="font-bold text-sm text-slate-800">Transaksi Terakhir</h3>
-                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <input type="search" id="filter-search" oninput="updateView()" placeholder="Cari deskripsi/kategori..." class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-[10px] outline-none focus:ring-2 focus:ring-primary/20 w-full sm:w-44">
                         <div class="flex items-center gap-1">
                             <label class="text-[9px] font-bold text-slate-400 uppercase whitespace-nowrap">Tipe:</label>
                             <select id="filter-type" onchange="updateView()" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px] outline-none focus:ring-2 focus:ring-primary/20">
@@ -239,6 +249,10 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Kategori</label>
+                    <select id="inp-category" class="w-full bg-slate-50 border border-slate-200 py-2 px-3 rounded-xl text-xs focus:border-primary outline-none transition"></select>
+                </div>
+                <div>
                     <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Deskripsi</label>
                     <input type="text" id="inp-desc" placeholder="Keterangan..." class="w-full bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs outline-none focus:border-primary transition" required>
                 </div>
@@ -270,9 +284,17 @@
                         <input type="month" id="report-filter-month" onchange="generateReport()" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-xs font-bold outline-none">
                     </div>
                 </div>
-                <button onclick="window.print()" class="w-full sm:w-auto bg-dark text-white px-6 py-2.5 rounded-xl text-xs font-bold shadow-lg flex items-center justify-center gap-2">
-                    <i class="fas fa-print"></i> CETAK
-                </button>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <button onclick="exportCSV()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5 transition">
+                        <i class="fas fa-file-csv"></i> CSV
+                    </button>
+                    <button onclick="exportJSON()" class="flex-1 sm:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5 transition">
+                        <i class="fas fa-file-code"></i> JSON
+                    </button>
+                    <button onclick="window.print()" class="flex-1 sm:flex-none bg-dark text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-lg flex items-center justify-center gap-2">
+                        <i class="fas fa-print"></i> CETAK
+                    </button>
+                </div>
             </div>
 
             <!-- Print View Container -->
@@ -308,6 +330,12 @@
                         <p class="text-[8px] font-black text-orange-600 uppercase mb-1">Total Cashbon</p>
                         <p id="report-debt" class="text-xs md:text-sm font-black text-orange-700">Rp 0</p>
                     </div>
+                </div>
+
+                <!-- Category Summary (Report) -->
+                <div id="report-category-section" class="hidden mb-6 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-3">Rincian Pengeluaran per Kategori</h3>
+                    <div id="report-category-body" class="space-y-2"></div>
                 </div>
 
                 <!-- Main Table -->
@@ -394,9 +422,85 @@
         let globalDebt = 0;
         let authInitialized = false;
         let isSubmitting = false;
+        let isResyncing = false;
         let deferredPrompt; // Variabel global untuk menyimpan event instalasi PWA
+        let lastReportData = { month: '', items: [], income: 0, expense: 0 };
 
-        moment.locale('id');
+        const CATEGORIES_BY_TYPE = {
+            pemasukan: ['Gaji', 'Usaha', 'Bonus', 'Lainnya'],
+            pengeluaran: ['Makan & Minum', 'Belanja Harian', 'Tagihan & Listrik', 'Transportasi', 'Kesehatan', 'Pendidikan', 'Lainnya'],
+            cashbon: ['Pinjam / Cashbon'],
+            bayar_cashbon: ['Bayar Hutang']
+        };
+
+        const CHART_BAR_COLORS = [
+            'bg-indigo-500',
+            'bg-rose-500',
+            'bg-amber-500',
+            'bg-emerald-500',
+            'bg-sky-500',
+            'bg-purple-500',
+            'bg-slate-500'
+        ];
+
+        // Helper tanggal lokal tanpa Moment.js (mencegah pergeseran UTC)
+        const pad2 = (n) => String(n).padStart(2, '0');
+
+        const parseLocalDate = (dateStr) => {
+            const parts = String(dateStr || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        };
+
+        const getTodayDateStr = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        };
+
+        const getCurrentMonthStr = () => {
+            const d = new Date();
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+        };
+
+        const getMonthFromDate = (dateStr) => String(dateStr || '').slice(0, 7);
+
+        const getDaysInMonth = (monthStr) => {
+            const [y, m] = String(monthStr || '').split('-').map(Number);
+            if (!y || !m) return 30;
+            return new Date(y, m, 0).getDate();
+        };
+
+        const dateHeaderFormatter = new Intl.DateTimeFormat('id-ID', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric'
+        });
+
+        const monthYearFormatter = new Intl.DateTimeFormat('id-ID', {
+            month: 'long',
+            year: 'numeric'
+        });
+
+        const formatDateHeader = (dateStr) => dateHeaderFormatter.format(parseLocalDate(dateStr));
+
+        const formatDateShort = (dateStr) => {
+            const parts = String(dateStr || '').split('-');
+            if (parts.length !== 3) return String(dateStr || '');
+            return `${parts[2]}/${parts[1]}`;
+        };
+
+        const formatMonthYear = (monthStr) => {
+            const [y, m] = String(monthStr || '').split('-').map(Number);
+            if (!y || !m) return String(monthStr || '');
+            return monthYearFormatter.format(new Date(y, m - 1, 1));
+        };
+
+        const formatTimestampNow = () => {
+            const d = new Date();
+            const yy = String(d.getFullYear()).slice(-2);
+            return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${yy} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+        };
 
         const escapeHtml = (str) => String(str ?? '')
             .replace(/&/g, '&amp;')
@@ -449,6 +553,44 @@
             document.getElementById('warning-msg').classList.add('hidden');
         };
 
+        const populateCategories = (type, selectedValue = '') => {
+            const select = document.getElementById('inp-category');
+            if (!select) return;
+            const list = [...(CATEGORIES_BY_TYPE[type] || ['Umum'])];
+            if (selectedValue && !list.includes(selectedValue)) {
+                list.push(selectedValue);
+            }
+            select.innerHTML = '';
+            list.forEach((cat) => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                select.appendChild(opt);
+            });
+            select.value = selectedValue || list[0];
+        };
+
+        const updateNetworkStatus = () => {
+            const isOnline = navigator.onLine;
+            const desktopBadge = document.getElementById('net-status-desktop');
+            const mobileBadge = document.getElementById('net-status-mobile');
+
+            const applyBadge = (el, isMob) => {
+                if (!el) return;
+                el.innerHTML = '';
+                const dot = document.createElement('span');
+                dot.className = `w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-amber-400'}`;
+                el.appendChild(dot);
+                el.appendChild(document.createTextNode(isOnline ? 'Online' : 'Offline'));
+                el.className = isOnline
+                    ? `inline-flex items-center ${isMob ? 'gap-1 text-[9px] bg-emerald-500/20 text-emerald-300' : 'gap-1.5 bg-emerald-500/15 text-emerald-400'} font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap`
+                    : `inline-flex items-center ${isMob ? 'gap-1 text-[9px] bg-amber-500/20 text-amber-300' : 'gap-1.5 bg-amber-500/15 text-amber-300'} font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap`;
+            };
+
+            applyBadge(desktopBadge, false);
+            applyBadge(mobileBadge, true);
+        };
+
         // Fungsi pembantu untuk mengubah angka mentah menjadi berformat titik (1000000 -> 1.000.000)
         const formatInputAmount = (value) => {
             let clean = value.toString().replace(/\D/g, ''); // Hapus semua huruf/karakter selain angka
@@ -466,10 +608,15 @@
         };
 
         const init = () => {
-            const currentMonth = moment().format('YYYY-MM');
+            const currentMonth = getCurrentMonthStr();
             document.getElementById('filter-month').value = currentMonth;
             document.getElementById('report-filter-month').value = currentMonth;
-            document.getElementById('inp-date').valueAsDate = new Date();
+            document.getElementById('inp-date').value = getTodayDateStr();
+            populateCategories(document.getElementById('inp-type').value);
+
+            updateNetworkStatus();
+            window.addEventListener('online', updateNetworkStatus);
+            window.addEventListener('offline', updateNetworkStatus);
 
             // Pendaftaran Service Worker untuk PWA
             if ('serviceWorker' in navigator) {
@@ -606,6 +753,93 @@
             }
         };
 
+        window.resyncSummary = async () => {
+            if (isResyncing) return;
+            if (!confirm('Hitung ulang total saldo & cashbon dari seluruh riwayat transaksi?')) return;
+
+            const icon = document.getElementById('resync-icon');
+            isResyncing = true;
+            if (icon) icon.classList.add('fa-spin');
+
+            try {
+                const allSnap = await getDocs(collection(db, 'artifacts', appId, 'transactions'));
+                let totalBalance = 0;
+                let totalDebt = 0;
+                const fallbackItems = [];
+
+                allSnap.forEach((d) => {
+                    const tx = d.data();
+                    fallbackItems.push({ id: d.id, ...tx });
+                    const impact = getTxImpact(tx.type, Number(tx.amount) || 0);
+                    totalBalance += impact.bal;
+                    totalDebt += impact.debt;
+                });
+
+                if (useSummaryMode) {
+                    await setDoc(doc(db, 'artifacts', appId, 'meta', 'summary'), {
+                        totalBalance,
+                        totalDebt,
+                        updatedAt: serverTimestamp()
+                    });
+                } else {
+                    allTransactionsFallback = fallbackItems;
+                }
+
+                globalBalance = totalBalance;
+                globalDebt = totalDebt;
+                reportMonthCache.clear();
+                updateView();
+                alert('Saldo & cashbon berhasil disinkronkan ulang.');
+            } catch (err) {
+                console.error("Gagal sinkron ulang:", err);
+                alert('Gagal menghitung ulang saldo. Periksa koneksi internet Anda.');
+            } finally {
+                isResyncing = false;
+                if (icon) icon.classList.remove('fa-spin');
+            }
+        };
+
+        const renderCategoryChart = (transactions, containerId, cardId) => {
+            const container = document.getElementById(containerId);
+            const card = document.getElementById(cardId);
+            if (!container || !card) return;
+
+            const totals = {};
+            let grandTotal = 0;
+
+            transactions.forEach((tx) => {
+                if (tx.type !== 'pengeluaran') return;
+                const amt = Number(tx.amount) || 0;
+                if (amt <= 0) return;
+                const cat = tx.category || 'Umum';
+                totals[cat] = (totals[cat] || 0) + amt;
+                grandTotal += amt;
+            });
+
+            const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+            if (entries.length === 0 || grandTotal <= 0) {
+                card.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+
+            card.classList.remove('hidden');
+            container.innerHTML = entries.map(([cat, amt], idx) => {
+                const pct = Math.round((amt / grandTotal) * 100);
+                const colorClass = CHART_BAR_COLORS[idx % CHART_BAR_COLORS.length];
+                return `
+                    <div>
+                        <div class="flex justify-between items-center text-[10px] mb-1 gap-2">
+                            <span class="font-bold text-slate-700 truncate">${escapeHtml(cat)}</span>
+                            <span class="font-black text-slate-800 whitespace-nowrap">${formatRp(amt)} <span class="text-slate-400 font-semibold">(${pct}%)</span></span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div class="${colorClass} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+        };
+
         window.handleMonthChange = () => {
             const month = document.getElementById('filter-month').value;
             if (useSummaryMode) {
@@ -627,10 +861,11 @@
         window.updateView = () => {
             const targetMonth = document.getElementById('filter-month').value;
             const targetType = document.getElementById('filter-type').value;
+            const searchQuery = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
 
             let monthOnly = [];
             if (useSummaryMode) {
-                monthOnly = monthTransactions.filter(tx => moment(tx.date).format('YYYY-MM') === targetMonth);
+                monthOnly = monthTransactions.filter(tx => getMonthFromDate(tx.date) === targetMonth);
             } else {
                 const allList = allTransactionsFallback || [];
                 let totalBalance = 0;
@@ -642,7 +877,7 @@
                 });
                 globalBalance = totalBalance;
                 globalDebt = totalDebt;
-                monthOnly = allList.filter(tx => moment(tx.date).format('YYYY-MM') === targetMonth);
+                monthOnly = allList.filter(tx => getMonthFromDate(tx.date) === targetMonth);
             }
 
             let filteredInc = 0;
@@ -654,7 +889,14 @@
             });
 
             const filtered = sortTransactions(
-                monthOnly.filter(tx => targetType === 'semua' || tx.type === targetType),
+                monthOnly.filter(tx => {
+                    const matchType = targetType === 'semua' || tx.type === targetType;
+                    if (!matchType) return false;
+                    if (!searchQuery) return true;
+                    const descText = String(tx.desc || '').toLowerCase();
+                    const catText = String(tx.category || 'umum').toLowerCase();
+                    return descText.includes(searchQuery) || catText.includes(searchQuery);
+                }),
                 false
             );
 
@@ -663,6 +905,7 @@
             document.getElementById('display-income').innerText = formatRp(filteredInc);
             document.getElementById('display-expense').innerText = formatRp(filteredExp);
 
+            renderCategoryChart(monthOnly, 'category-chart-body', 'category-chart-card');
             renderTable(filtered);
             updateDailyLimit(targetMonth, globalBalance);
         };
@@ -682,20 +925,24 @@
             const rows = [];
 
             data.forEach(tx => {
-                const currentDate = moment(tx.date).format('dddd, DD/MM');
+                const currentDate = String(tx.date || '');
 
                 if (currentDate !== lastDate) {
-                    rows.push(`<tr><td colspan="4" class="date-divider">${escapeHtml(moment(tx.date).format('dddd, DD MMMM YYYY'))}</td></tr>`);
+                    rows.push(`<tr><td colspan="4" class="date-divider">${escapeHtml(formatDateHeader(tx.date))}</td></tr>`);
                     lastDate = currentDate;
                 }
 
                 const safeId = escapeHtml(tx.id);
                 const safeDesc = escapeHtml(tx.desc);
+                const safeCat = escapeHtml(tx.category || 'Umum');
                 const safeLabel = escapeHtml(getTypeLabel(tx.type));
 
                 rows.push(`
                     <tr class="hover:bg-slate-50 transition border-b border-slate-50 mobile-table-text">
-                        <td class="px-3 md:px-5 py-3 font-semibold text-slate-700 leading-tight">${safeDesc}</td>
+                        <td class="px-3 md:px-5 py-3 leading-tight">
+                            <div class="font-semibold text-slate-700">${safeDesc}</div>
+                            <span class="inline-block mt-0.5 text-[8px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${safeCat}</span>
+                        </td>
                         <td class="px-3 md:px-5 py-3 text-center">
                             <span class="text-[8px] md:text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase ${getBadgeClass(tx.type)}">
                                 ${safeLabel}
@@ -715,25 +962,23 @@
         };
 
         const updateDailyLimit = (month, balance) => {
-            const now = moment();
-            const target = moment(month, 'YYYY-MM');
-            const isCurrentMonth = now.format('YYYY-MM') === month;
+            const nowMonth = getCurrentMonthStr();
+            const daysInTarget = getDaysInMonth(month || nowMonth);
             let daysLeft = 0;
             let progress = 0;
             let daily = 0;
 
-            if (isCurrentMonth) {
-                const lastDay = moment().endOf('month').date();
-                const today = now.date();
-                daysLeft = (lastDay - today) + 1;
-                progress = (today / lastDay) * 100;
+            if (month === nowMonth) {
+                const today = new Date().getDate();
+                daysLeft = (daysInTarget - today) + 1;
+                progress = (today / daysInTarget) * 100;
                 daily = balance > 0 ? Math.floor(balance / daysLeft) : 0;
-            } else if (target.isBefore(now, 'month')) {
+            } else if (month < nowMonth) {
                 daysLeft = 0;
                 progress = 100;
                 daily = 0;
             } else {
-                daysLeft = target.daysInMonth();
+                daysLeft = daysInTarget;
                 progress = 0;
                 daily = balance > 0 && daysLeft > 0 ? Math.floor(balance / daysLeft) : 0;
             }
@@ -748,7 +993,7 @@
             let monthData = [];
 
             if (!useSummaryMode) {
-                monthData = (allTransactionsFallback || []).filter(tx => moment(tx.date).format('YYYY-MM') === month);
+                monthData = (allTransactionsFallback || []).filter(tx => getMonthFromDate(tx.date) === month);
             } else if (month === currentSubscribedMonth) {
                 monthData = monthTransactions;
             } else if (reportMonthCache.has(month)) {
@@ -773,8 +1018,9 @@
             let rInc = 0, rExp = 0;
             const tbody = document.getElementById('report-table-body');
             const rows = [];
+            const sortedReport = sortTransactions(monthData, true);
 
-            sortTransactions(monthData, true).forEach(tx => {
+            sortedReport.forEach(tx => {
                 const amt = Number(tx.amount) || 0;
                 const inc = isInc(tx.type);
                 if (inc) rInc += amt;
@@ -782,8 +1028,11 @@
 
                 rows.push(`
                     <tr class="even:bg-slate-50">
-                        <td class="p-3 font-medium text-slate-500">${escapeHtml(moment(tx.date).format('DD/MM'))}</td>
-                        <td class="p-3 font-bold text-slate-800">${escapeHtml(tx.desc)}</td>
+                        <td class="p-3 font-medium text-slate-500">${escapeHtml(formatDateShort(tx.date))}</td>
+                        <td class="p-3">
+                            <div class="font-bold text-slate-800">${escapeHtml(tx.desc)}</div>
+                            <div class="text-[9px] font-semibold text-slate-400">${escapeHtml(tx.category || 'Umum')}</div>
+                        </td>
                         <td class="p-3 text-center">
                             <span class="text-[8px] font-black px-1.5 py-0.5 rounded uppercase border ${inc ? 'border-emerald-200 text-emerald-600' : 'border-rose-200 text-rose-600'}">
                                 ${escapeHtml(getTypeLabel(tx.type))}
@@ -795,12 +1044,80 @@
 
             tbody.innerHTML = rows.join('');
 
-            document.getElementById('report-period-text').innerText = `PERIODE: ${moment(month, 'YYYY-MM').format('MMMM YYYY')}`;
-            document.getElementById('report-timestamp').innerText = `Dibuat: ${moment().format('DD/MM/YY HH:mm')}`;
+            lastReportData = { month, items: sortedReport, income: rInc, expense: rExp };
+            renderCategoryChart(monthData, 'report-category-body', 'report-category-section');
+
+            document.getElementById('report-period-text').innerText = `PERIODE: ${formatMonthYear(month).toUpperCase()}`;
+            document.getElementById('report-timestamp').innerText = `Dibuat: ${formatTimestampNow()}`;
             document.getElementById('report-inc').innerText = formatRp(rInc);
             document.getElementById('report-exp').innerText = formatRp(rExp);
             document.getElementById('report-bal').innerText = formatRp(rInc - rExp);
             document.getElementById('report-debt').innerText = formatRp(globalDebt);
+        };
+
+        const csvEscape = (val) => {
+            let s = String(val ?? '');
+            if (/^[=+\-@]/.test(s)) s = "'" + s;
+            return `"${s.replace(/"/g, '""')}"`;
+        };
+
+        const triggerDownload = (content, mimeType, filename) => {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        };
+
+        window.exportCSV = () => {
+            const { month, items } = lastReportData;
+            if (!items || items.length === 0) {
+                alert('Tidak ada data transaksi pada periode ini untuk diekspor.');
+                return;
+            }
+            const header = ['Tanggal', 'Deskripsi', 'Kategori', 'Tipe', 'Nominal'];
+            const lines = [header.map(csvEscape).join(',')];
+            items.forEach((tx) => {
+                lines.push([
+                    tx.date || '',
+                    tx.desc || '',
+                    tx.category || 'Umum',
+                    getTypeLabel(tx.type),
+                    Number(tx.amount) || 0
+                ].map(csvEscape).join(','));
+            });
+            const bom = '\uFEFF';
+            triggerDownload(bom + lines.join('\r\n'), 'text/csv;charset=utf-8;', `fintrack-laporan-${month || getCurrentMonthStr()}.csv`);
+        };
+
+        window.exportJSON = () => {
+            const { month, items, income, expense } = lastReportData;
+            const payload = {
+                app: 'FinTrack',
+                version: '1.2.0',
+                exportedAt: new Date().toISOString(),
+                period: month || getCurrentMonthStr(),
+                summary: {
+                    globalBalance,
+                    globalDebt,
+                    monthIncome: income,
+                    monthExpense: expense,
+                    monthNet: income - expense
+                },
+                transactions: (items || []).map((tx) => ({
+                    id: tx.id,
+                    date: tx.date || '',
+                    type: tx.type || '',
+                    category: tx.category || 'Umum',
+                    desc: tx.desc || '',
+                    amount: Number(tx.amount) || 0
+                }))
+            };
+            triggerDownload(JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;', `fintrack-backup-${month || getCurrentMonthStr()}.json`);
         };
 
         window.toggleTransactionModal = () => {
@@ -810,7 +1127,8 @@
                 document.getElementById('finance-form').reset();
                 document.getElementById('edit-id').value = '';
                 document.getElementById('modal-title').innerHTML = '<i class="fas fa-plus-circle"></i> Transaksi Baru';
-                document.getElementById('inp-date').valueAsDate = new Date();
+                document.getElementById('inp-date').value = getTodayDateStr();
+                populateCategories(document.getElementById('inp-type').value);
                 hideWarning();
             }
         };
@@ -829,6 +1147,7 @@
             window.toggleTransactionModal();
             document.getElementById('edit-id').value = tx.id;
             document.getElementById('inp-type').value = tx.type;
+            populateCategories(tx.type, tx.category || '');
             document.getElementById('inp-date').value = tx.date;
             document.getElementById('inp-desc').value = tx.desc;
 
@@ -866,6 +1185,7 @@
 
         window.handleTypeChange = () => {
             hideWarning();
+            populateCategories(document.getElementById('inp-type').value);
         };
 
         document.getElementById('finance-form').addEventListener('submit', async (e) => {
@@ -875,6 +1195,7 @@
 
             const id = document.getElementById('edit-id').value;
             const type = document.getElementById('inp-type').value;
+            const category = document.getElementById('inp-category').value || 'Umum';
 
             // Hapus semua karakter non-digit agar angka bersih bisa disimpan & dihitung database
             const rawAmount = document.getElementById('inp-amount').value.replace(/\D/g, '');
@@ -917,7 +1238,7 @@
                 }
             }
 
-            const data = { type, amount, date, desc, updatedAt: serverTimestamp() };
+            const data = { type, category, amount, date, desc, updatedAt: serverTimestamp() };
             const btnSubmit = document.getElementById('btn-submit');
             isSubmitting = true;
             btnSubmit.disabled = true;
