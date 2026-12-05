@@ -78,12 +78,15 @@
             <button onclick="goHome()" class="w-full flex items-center gap-3 px-4 py-2 bg-primary/10 text-primary rounded-xl font-medium border border-primary/20">
                 <i class="fas fa-home"></i> Dashboard
             </button>
+            <button onclick="openTransferModal()" class="w-full flex items-center gap-3 px-4 py-2 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition font-medium">
+                <i class="fas fa-right-left"></i> Transfer Modul
+            </button>
             <button onclick="openReportModal()" class="w-full flex items-center gap-3 px-4 py-2 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition font-medium">
                 <i class="fas fa-file-invoice"></i> Laporan
             </button>
         </nav>
         <div class="p-4 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-            <span>FinTrack v1.2.1</span>
+            <span>FinTrack v1.3.0</span>
             <span id="net-status-desktop" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online
             </span>
@@ -107,13 +110,26 @@
         </div>
 
         <div class="p-3 md:p-6 max-w-6xl mx-auto space-y-4 md:space-y-6">
-            
+
+            <!-- Module Switcher Bar -->
+            <div class="bg-white rounded-2xl p-2.5 border border-slate-200 shadow-sm flex items-center gap-2">
+                <div id="book-switcher-list" class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-1 py-0.5"></div>
+                <div class="flex items-center gap-1.5 shrink-0 border-l border-slate-200 pl-2">
+                    <button onclick="openBookModal(true)" title="Kelola modul aktif" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-xl text-xs transition">
+                        <i class="fas fa-sliders"></i>
+                    </button>
+                    <button onclick="openBookModal(false)" class="bg-primary hover:bg-indigo-700 text-white px-2.5 py-2 rounded-xl text-[10px] font-bold flex items-center gap-1 transition whitespace-nowrap">
+                        <i class="fas fa-plus"></i> Modul
+                    </button>
+                </div>
+            </div>
+
             <!-- Cards Section -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
                 <!-- Balance -->
-                <div class="bg-indigo-600 rounded-2xl p-4 md:p-5 text-white shadow-xl">
-                    <div class="flex justify-between items-center mb-1">
-                        <p class="text-[9px] uppercase font-bold opacity-80">Saldo Utama</p>
+                <div id="balance-card" class="bg-indigo-600 rounded-2xl p-4 md:p-5 text-white shadow-xl transition-colors">
+                    <div class="flex justify-between items-center mb-1 gap-2">
+                        <p class="text-[9px] uppercase font-bold opacity-80 truncate">Saldo Utama &bull; <span id="active-book-label">Kas Keluarga</span></p>
                         <button onclick="resyncSummary()" title="Hitung ulang saldo & cashbon dari seluruh transaksi" class="text-[10px] bg-white/15 hover:bg-white/25 px-2 py-0.5 rounded-lg font-bold flex items-center gap-1 transition">
                             <i id="resync-icon" class="fas fa-rotate"></i>
                             <span class="hidden sm:inline">Sinkron</span>
@@ -212,9 +228,13 @@
         <button onclick="goHome()" class="flex flex-col items-center gap-1 text-primary">
             <i class="fas fa-home text-lg"></i> <span class="text-[8px] font-bold uppercase">Home</span>
         </button>
-        <!-- Tombol + Transaksi (Sekarnag di Tengah) -->
+        <!-- Tombol + Transaksi -->
         <button onclick="toggleTransactionModal()" class="flex flex-col items-center gap-1 text-primary hover:text-indigo-700 transition">
             <i class="fas fa-plus-circle text-2xl"></i> <span class="text-[8px] font-bold uppercase">Transaksi</span>
+        </button>
+        <!-- Tombol Transfer Modul -->
+        <button onclick="openTransferModal()" class="flex flex-col items-center gap-1 text-slate-400 hover:text-primary transition">
+            <i class="fas fa-right-left text-lg"></i> <span class="text-[8px] font-bold uppercase">Transfer</span>
         </button>
         <!-- Tombol Laporan -->
         <button onclick="openReportModal()" class="flex flex-col items-center gap-1 text-slate-400 hover:text-primary transition">
@@ -302,8 +322,13 @@
                 <div class="flex flex-col md:flex-row justify-between items-start mb-8 gap-4">
                     <div>
                         <h1 class="text-2xl md:text-4xl font-black text-slate-900 tracking-tight mb-1">LAPORAN KEUANGAN</h1>
-                        <div class="inline-flex items-center px-2 py-0.5 bg-primary/10 text-primary rounded-full text-[9px] font-black uppercase tracking-widest" id="report-period-text">
-                            PERIODE: FEBRUARI 2024
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex items-center px-2.5 py-0.5 bg-slate-900 text-white rounded-full text-[9px] font-black uppercase tracking-widest" id="report-book-name">
+                                MODUL: KAS KELUARGA
+                            </div>
+                            <div class="inline-flex items-center px-2 py-0.5 bg-primary/10 text-primary rounded-full text-[9px] font-black uppercase tracking-widest" id="report-period-text">
+                                PERIODE: FEBRUARI 2024
+                            </div>
                         </div>
                     </div>
                     <div class="text-left md:text-right">
@@ -368,6 +393,98 @@
         </div>
     </div>
 
+    <!-- MODAL: Kelola Modul (Tambah/Edit/Hapus) -->
+    <div id="modal-book" class="fixed inset-0 bg-dark/80 backdrop-blur-sm z-[85] hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-dark p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm flex items-center gap-2" id="book-modal-title">
+                    <i class="fas fa-layer-group text-primary"></i> Modul Baru
+                </h3>
+                <button onclick="closeBookModal()" class="p-2 hover:bg-white/20 rounded-lg transition"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="book-form" class="p-5 space-y-3.5 max-h-[85vh] overflow-y-auto custom-scrollbar">
+                <input type="hidden" id="book-edit-id">
+                <input type="hidden" id="book-icon" value="fa-wallet">
+                <input type="hidden" id="book-color" value="indigo">
+
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Nama Modul</label>
+                    <input type="text" id="book-name" maxlength="30" placeholder="Misal: Perawatan Motor, Kuliah..." class="w-full bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs font-semibold outline-none focus:border-primary transition" required>
+                </div>
+
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1.5 uppercase">Pilih Ikon</label>
+                    <div id="book-icon-picker" class="grid grid-cols-5 gap-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1.5 uppercase">Pilih Warna Kartu</label>
+                    <div id="book-color-picker" class="flex flex-wrap items-center gap-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Kategori Pengeluaran (pisahkan dengan koma)</label>
+                    <input type="text" id="book-exp-cats" placeholder="Contoh: Ganti Oli, Servis, Bensin, Lainnya" class="w-full bg-slate-50 border border-slate-200 py-2 px-3 rounded-xl text-xs outline-none focus:border-primary transition">
+                </div>
+
+                <div id="book-warning-msg" class="hidden text-[10px] bg-rose-50 text-rose-600 p-2 rounded-lg border border-rose-100 font-medium">
+                    <i class="fas fa-exclamation-triangle mr-1"></i> <span id="book-warning-text"></span>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" id="btn-book-delete" onclick="deleteCurrentBook()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold py-3 px-4 rounded-2xl text-xs transition">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                    <button type="submit" id="btn-book-submit" class="flex-1 bg-primary text-white font-black py-3 rounded-2xl text-xs shadow-xl hover:shadow-primary/30 active:scale-[0.98] transition">
+                        SIMPAN MODUL
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Transfer Antar Modul -->
+    <div id="modal-transfer" class="fixed inset-0 bg-dark/80 backdrop-blur-sm z-[85] hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+            <div class="bg-primary p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fas fa-right-left"></i> Transfer Antar Modul
+                </h3>
+                <button onclick="closeTransferModal()" class="p-2 hover:bg-white/20 rounded-lg transition"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="transfer-form" class="p-5 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Dari Modul</label>
+                        <select id="trf-from" class="w-full bg-slate-50 border border-slate-200 py-2 px-3 rounded-xl text-xs focus:border-primary outline-none transition"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Ke Modul</label>
+                        <select id="trf-to" class="w-full bg-slate-50 border border-slate-200 py-2 px-3 rounded-xl text-xs focus:border-primary outline-none transition"></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Tanggal</label>
+                    <input type="date" id="trf-date" class="w-full bg-slate-50 border border-slate-200 py-2 px-3 rounded-xl text-xs outline-none focus:border-primary transition" required>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Nominal Transfer (Rp)</label>
+                    <input type="text" id="trf-amount" inputmode="numeric" placeholder="0" class="w-full bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-base font-black text-primary outline-none focus:border-primary transition" required>
+                </div>
+                <div>
+                    <label class="block text-[9px] font-bold text-slate-500 mb-1 uppercase">Keterangan</label>
+                    <input type="text" id="trf-desc" placeholder="Opsional (otomatis jika kosong)" class="w-full bg-slate-50 border border-slate-200 py-2.5 px-3 rounded-xl text-xs outline-none focus:border-primary transition">
+                </div>
+                <div id="trf-warning-msg" class="hidden text-[10px] bg-rose-50 text-rose-600 p-2 rounded-lg border border-rose-100 font-medium">
+                    <i class="fas fa-exclamation-triangle mr-1"></i> <span id="trf-warning-text"></span>
+                </div>
+                <button type="submit" id="btn-trf-submit" class="w-full bg-primary text-white font-black py-3 rounded-2xl text-xs shadow-xl hover:shadow-primary/30 active:scale-[0.98] transition">
+                    TRANSFER SEKARANG
+                </button>
+            </form>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import {
@@ -410,12 +527,73 @@
         const auth = getAuth(app);
         const appId = typeof __app_id !== 'undefined' ? __app_id : "finance-tracker-v3";
 
+        const DEFAULT_BOOKS = [
+            {
+                id: 'kas-keluarga',
+                isDefault: true,
+                name: 'Kas Keluarga',
+                icon: 'fa-house',
+                color: 'indigo',
+                categories: {
+                    pemasukan: ['Gaji', 'Usaha', 'Bonus', 'Transfer Masuk', 'Lainnya'],
+                    pengeluaran: ['Makan & Minum', 'Belanja Harian', 'Tagihan & Listrik', 'Transportasi', 'Kesehatan', 'Pendidikan', 'Transfer Keluar', 'Lainnya']
+                }
+            },
+            {
+                id: 'perawatan-motor',
+                name: 'Perawatan Motor',
+                icon: 'fa-motorcycle',
+                color: 'amber',
+                categories: {
+                    pemasukan: ['Alokasi Dana', 'Transfer Masuk', 'Lainnya'],
+                    pengeluaran: ['Ganti Oli', 'Servis Rutin', 'Sparepart & Ban', 'Bensin', 'Pajak & STNK', 'Transfer Keluar', 'Lainnya']
+                }
+            },
+            {
+                id: 'kuliah',
+                name: 'Kuliah',
+                icon: 'fa-graduation-cap',
+                color: 'emerald',
+                categories: {
+                    pemasukan: ['Uang Saku', 'Beasiswa', 'Transfer Masuk', 'Lainnya'],
+                    pengeluaran: ['UKT / SPP', 'Buku & ATK', 'Transport & Kos', 'Praktikum & Tugas', 'Transfer Keluar', 'Lainnya']
+                }
+            }
+        ];
+
+        const BOOK_ICONS = [
+            'fa-house',
+            'fa-motorcycle',
+            'fa-graduation-cap',
+            'fa-wallet',
+            'fa-car',
+            'fa-briefcase',
+            'fa-heart-pulse',
+            'fa-cart-shopping',
+            'fa-piggy-bank',
+            'fa-utensils'
+        ];
+
+        const BOOK_COLORS = {
+            indigo:  { cardBg: 'bg-indigo-600',  chipActive: 'bg-indigo-600 text-white shadow-sm',  swatch: 'bg-indigo-600' },
+            emerald: { cardBg: 'bg-emerald-600', chipActive: 'bg-emerald-600 text-white shadow-sm', swatch: 'bg-emerald-600' },
+            amber:   { cardBg: 'bg-amber-600',   chipActive: 'bg-amber-600 text-white shadow-sm',   swatch: 'bg-amber-600' },
+            rose:    { cardBg: 'bg-rose-600',    chipActive: 'bg-rose-600 text-white shadow-sm',    swatch: 'bg-rose-600' },
+            sky:     { cardBg: 'bg-sky-600',     chipActive: 'bg-sky-600 text-white shadow-sm',     swatch: 'bg-sky-600' },
+            purple:  { cardBg: 'bg-purple-600',  chipActive: 'bg-purple-600 text-white shadow-sm',  swatch: 'bg-purple-600' },
+            slate:   { cardBg: 'bg-slate-700',   chipActive: 'bg-slate-700 text-white shadow-sm',   swatch: 'bg-slate-700' }
+        };
+
+        let books = [...DEFAULT_BOOKS];
+        let activeBookId = localStorage.getItem('fintrack_active_book') || 'kas-keluarga';
+
         let monthTransactions = [];
         let allTransactionsFallback = null;
         let useSummaryMode = true;
         let currentSubscribedMonth = null;
         let unsubscribeTx = null;
         let unsubscribeSummary = null;
+        let unsubscribeBooks = null;
         const reportMonthCache = new Map();
 
         let globalBalance = 0;
@@ -423,15 +601,10 @@
         let authInitialized = false;
         let isSubmitting = false;
         let isResyncing = false;
+        let isSavingBook = false;
+        let isTransferring = false;
         let deferredPrompt; // Variabel global untuk menyimpan event instalasi PWA
-        let lastReportData = { month: '', items: [], income: 0, expense: 0 };
-
-        const CATEGORIES_BY_TYPE = {
-            pemasukan: ['Gaji', 'Usaha', 'Bonus', 'Lainnya'],
-            pengeluaran: ['Makan & Minum', 'Belanja Harian', 'Tagihan & Listrik', 'Transportasi', 'Kesehatan', 'Pendidikan', 'Lainnya'],
-            cashbon: ['Pinjam / Cashbon'],
-            bayar_cashbon: ['Bayar Hutang']
-        };
+        let lastReportData = { bookId: '', bookName: '', month: '', items: [], income: 0, expense: 0 };
 
         const CHART_BAR_COLORS = [
             'bg-indigo-500',
@@ -442,6 +615,31 @@
             'bg-purple-500',
             'bg-slate-500'
         ];
+
+        const getTxCollectionRef = (bookId) => bookId === 'kas-keluarga'
+            ? collection(db, 'artifacts', appId, 'transactions')
+            : collection(db, 'artifacts', appId, 'books', bookId, 'transactions');
+
+        const getTxDocRef = (bookId, txId) => bookId === 'kas-keluarga'
+            ? doc(db, 'artifacts', appId, 'transactions', txId)
+            : doc(db, 'artifacts', appId, 'books', bookId, 'transactions', txId);
+
+        const getSummaryDocRef = (bookId) => bookId === 'kas-keluarga'
+            ? doc(db, 'artifacts', appId, 'meta', 'summary')
+            : doc(db, 'artifacts', appId, 'books', bookId, 'meta', 'summary');
+
+        const getActiveBook = () => books.find(b => b.id === activeBookId) || books[0] || DEFAULT_BOOKS[0];
+
+        const getBookColorObj = (colorKey) => BOOK_COLORS[colorKey] || BOOK_COLORS.indigo;
+
+        const getCategoriesForBook = (book, type) => {
+            if (type === 'cashbon') return ['Pinjam / Cashbon'];
+            if (type === 'bayar_cashbon') return ['Bayar Hutang'];
+            const cats = book?.categories?.[type];
+            if (Array.isArray(cats) && cats.length > 0) return cats;
+            if (type === 'pemasukan') return ['Gaji', 'Usaha', 'Bonus', 'Transfer Masuk', 'Lainnya'];
+            return ['Makan & Minum', 'Belanja Harian', 'Tagihan & Listrik', 'Transportasi', 'Lainnya'];
+        };
 
         // Helper tanggal lokal tanpa Moment.js (mencegah pergeseran UTC)
         const pad2 = (n) => String(n).padStart(2, '0');
@@ -553,10 +751,28 @@
             document.getElementById('warning-msg').classList.add('hidden');
         };
 
+        const showBookWarning = (msg) => {
+            document.getElementById('book-warning-text').innerText = msg;
+            document.getElementById('book-warning-msg').classList.remove('hidden');
+        };
+
+        const hideBookWarning = () => {
+            document.getElementById('book-warning-msg').classList.add('hidden');
+        };
+
+        const showTrfWarning = (msg) => {
+            document.getElementById('trf-warning-text').innerText = msg;
+            document.getElementById('trf-warning-msg').classList.remove('hidden');
+        };
+
+        const hideTrfWarning = () => {
+            document.getElementById('trf-warning-msg').classList.add('hidden');
+        };
+
         const populateCategories = (type, selectedValue = '') => {
             const select = document.getElementById('inp-category');
             if (!select) return;
-            const list = [...(CATEGORIES_BY_TYPE[type] || ['Umum'])];
+            const list = [...getCategoriesForBook(getActiveBook(), type)];
             if (selectedValue && !list.includes(selectedValue)) {
                 list.push(selectedValue);
             }
@@ -591,6 +807,35 @@
             applyBadge(mobileBadge, true);
         };
 
+        const renderBookSwitcher = () => {
+            const container = document.getElementById('book-switcher-list');
+            if (!container) return;
+
+            container.innerHTML = books.map((b) => {
+                const isActive = b.id === activeBookId;
+                const safeIcon = BOOK_ICONS.includes(b.icon) ? b.icon : 'fa-wallet';
+                const colorObj = getBookColorObj(b.color);
+                const cls = isActive
+                    ? colorObj.chipActive
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600';
+                return `
+                    <button onclick="selectBook('${escapeHtml(b.id)}')" class="${cls} px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition">
+                        <i class="fas ${safeIcon}"></i>
+                        <span>${escapeHtml(b.name)}</span>
+                    </button>`;
+            }).join('');
+
+            const activeBook = getActiveBook();
+            const labelEl = document.getElementById('active-book-label');
+            if (labelEl) labelEl.innerText = activeBook.name;
+
+            const cardEl = document.getElementById('balance-card');
+            if (cardEl) {
+                const colorObj = getBookColorObj(activeBook.color);
+                cardEl.className = `${colorObj.cardBg} rounded-2xl p-4 md:p-5 text-white shadow-xl transition-colors`;
+            }
+        };
+
         // Fungsi pembantu untuk mengubah angka mentah menjadi berformat titik (1000000 -> 1.000.000)
         const formatInputAmount = (value) => {
             let clean = value.toString().replace(/\D/g, ''); // Hapus semua huruf/karakter selain angka
@@ -612,6 +857,7 @@
             document.getElementById('filter-month').value = currentMonth;
             document.getElementById('report-filter-month').value = currentMonth;
             document.getElementById('inp-date').value = getTodayDateStr();
+            renderBookSwitcher();
             populateCategories(document.getElementById('inp-type').value);
 
             updateNetworkStatus();
@@ -675,19 +921,20 @@
             });
         };
 
-        const setupFallbackListener = () => {
+        const setupFallbackListener = (bookId) => {
             if (unsubscribeSummary) { unsubscribeSummary(); unsubscribeSummary = null; }
             if (unsubscribeTx) { unsubscribeTx(); unsubscribeTx = null; }
 
-            const q = query(collection(db, 'artifacts', appId, 'transactions'), orderBy('date', 'desc'));
+            const q = query(getTxCollectionRef(bookId), orderBy('date', 'desc'));
             unsubscribeTx = onSnapshot(q, (snapshot) => {
+                if (bookId !== activeBookId) return;
                 allTransactionsFallback = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                 updateView();
             }, (error) => console.error("Snapshot error:", error));
         };
 
-        const subscribeToMonth = (month) => {
-            if (!month) return;
+        const subscribeToMonth = (bookId, month) => {
+            if (!bookId || !month) return;
             if (unsubscribeTx) {
                 unsubscribeTx();
                 unsubscribeTx = null;
@@ -695,27 +942,39 @@
             currentSubscribedMonth = month;
 
             const q = query(
-                collection(db, 'artifacts', appId, 'transactions'),
+                getTxCollectionRef(bookId),
                 where('date', '>=', `${month}-01`),
                 where('date', '<=', `${month}-31`),
                 orderBy('date', 'desc')
             );
 
             unsubscribeTx = onSnapshot(q, (snapshot) => {
+                if (bookId !== activeBookId) return;
                 monthTransactions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                reportMonthCache.set(month, monthTransactions);
+                reportMonthCache.set(`${bookId}:${month}`, monthTransactions);
                 updateView();
             }, (error) => console.error("Snapshot error:", error));
         };
 
-        const setupDataSync = async () => {
+        const subscribeToBook = async (bookId) => {
+            if (unsubscribeSummary) { unsubscribeSummary(); unsubscribeSummary = null; }
+            if (unsubscribeTx) { unsubscribeTx(); unsubscribeTx = null; }
+
+            if (!useSummaryMode) {
+                setupFallbackListener(bookId);
+                return;
+            }
+
             try {
-                const summaryRef = doc(db, 'artifacts', appId, 'meta', 'summary');
+                const summaryRef = getSummaryDocRef(bookId);
                 const summarySnap = await getDoc(summaryRef);
+                if (bookId !== activeBookId) return;
 
                 if (!summarySnap.exists()) {
-                    // Migrasi satu kali untuk membuat dokumen ringkasan saldo & cashbon
-                    const allSnap = await getDocs(collection(db, 'artifacts', appId, 'transactions'));
+                    // Migrasi satu kali untuk membuat dokumen ringkasan saldo & cashbon modul ini
+                    const allSnap = await getDocs(getTxCollectionRef(bookId));
+                    if (bookId !== activeBookId) return;
+
                     let initBal = 0;
                     let initDebt = 0;
                     allSnap.forEach((d) => {
@@ -729,10 +988,11 @@
                         totalDebt: initDebt,
                         updatedAt: serverTimestamp()
                     });
+                    if (bookId !== activeBookId) return;
                 }
 
-                if (unsubscribeSummary) { unsubscribeSummary(); unsubscribeSummary = null; }
                 unsubscribeSummary = onSnapshot(summaryRef, (snap) => {
+                    if (bookId !== activeBookId) return;
                     if (snap.exists()) {
                         const data = snap.data();
                         globalBalance = Number(data.totalBalance) || 0;
@@ -742,27 +1002,89 @@
                 }, (error) => {
                     console.warn("Summary listener error, beralih ke mode standar:", error);
                     useSummaryMode = false;
-                    setupFallbackListener();
+                    setupFallbackListener(bookId);
                 });
 
-                subscribeToMonth(document.getElementById('filter-month').value);
+                subscribeToMonth(bookId, document.getElementById('filter-month').value);
             } catch (err) {
                 console.warn("Mode ringkasan tidak tersedia, beralih ke mode standar:", err);
                 useSummaryMode = false;
-                setupFallbackListener();
+                setupFallbackListener(bookId);
             }
+        };
+
+        const switchBook = (bookId, force = false) => {
+            const exists = books.some(b => b.id === bookId);
+            const targetId = exists ? bookId : (books[0]?.id || 'kas-keluarga');
+            if (!force && targetId === activeBookId) return;
+
+            activeBookId = targetId;
+            localStorage.setItem('fintrack_active_book', activeBookId);
+
+            monthTransactions = [];
+            allTransactionsFallback = null;
+            globalBalance = 0;
+            globalDebt = 0;
+
+            renderBookSwitcher();
+            populateCategories(document.getElementById('inp-type').value);
+            updateView();
+            subscribeToBook(activeBookId);
+        };
+
+        window.selectBook = (bookId) => {
+            switchBook(bookId, false);
+        };
+
+        const setupDataSync = async () => {
+            try {
+                const booksRef = doc(db, 'artifacts', appId, 'meta', 'books');
+                const booksSnap = await getDoc(booksRef);
+
+                if (!booksSnap.exists()) {
+                    await setDoc(booksRef, {
+                        items: DEFAULT_BOOKS,
+                        updatedAt: serverTimestamp()
+                    });
+                } else {
+                    const data = booksSnap.data();
+                    if (Array.isArray(data.items) && data.items.length > 0) {
+                        books = data.items;
+                    }
+                }
+
+                if (unsubscribeBooks) { unsubscribeBooks(); unsubscribeBooks = null; }
+                unsubscribeBooks = onSnapshot(booksRef, (snap) => {
+                    if (!snap.exists()) return;
+                    const data = snap.data();
+                    if (Array.isArray(data.items) && data.items.length > 0) {
+                        books = data.items;
+                        if (!books.some(b => b.id === activeBookId)) {
+                            switchBook('kas-keluarga', true);
+                        } else {
+                            renderBookSwitcher();
+                            populateCategories(document.getElementById('inp-type').value);
+                        }
+                    }
+                }, (error) => console.warn("Books listener error:", error));
+            } catch (err) {
+                console.warn("Gagal sinkron daftar modul, gunakan daftar default:", err);
+            }
+
+            switchBook(activeBookId, true);
         };
 
         window.resyncSummary = async () => {
             if (isResyncing) return;
-            if (!confirm('Hitung ulang total saldo & cashbon dari seluruh riwayat transaksi?')) return;
+            const activeBook = getActiveBook();
+            if (!confirm(`Hitung ulang total saldo & cashbon modul "${activeBook.name}" dari seluruh riwayat transaksinya?`)) return;
 
             const icon = document.getElementById('resync-icon');
             isResyncing = true;
             if (icon) icon.classList.add('fa-spin');
 
             try {
-                const allSnap = await getDocs(collection(db, 'artifacts', appId, 'transactions'));
+                const allSnap = await getDocs(getTxCollectionRef(activeBookId));
                 let totalBalance = 0;
                 let totalDebt = 0;
                 const fallbackItems = [];
@@ -776,7 +1098,7 @@
                 });
 
                 if (useSummaryMode) {
-                    await setDoc(doc(db, 'artifacts', appId, 'meta', 'summary'), {
+                    await setDoc(getSummaryDocRef(activeBookId), {
                         totalBalance,
                         totalDebt,
                         updatedAt: serverTimestamp()
@@ -789,7 +1111,7 @@
                 globalDebt = totalDebt;
                 reportMonthCache.clear();
                 updateView();
-                alert('Saldo & cashbon berhasil disinkronkan ulang.');
+                alert(`Saldo & cashbon modul "${activeBook.name}" berhasil disinkronkan ulang.`);
             } catch (err) {
                 console.error("Gagal sinkron ulang:", err);
                 alert('Gagal menghitung ulang saldo. Periksa koneksi internet Anda.');
@@ -798,6 +1120,366 @@
                 if (icon) icon.classList.remove('fa-spin');
             }
         };
+
+        const renderBookPickers = (selectedIcon, selectedColor) => {
+            const iconPicker = document.getElementById('book-icon-picker');
+            const colorPicker = document.getElementById('book-color-picker');
+
+            if (iconPicker) {
+                iconPicker.innerHTML = BOOK_ICONS.map((icon) => {
+                    const active = icon === selectedIcon;
+                    const cls = active
+                        ? 'bg-primary text-white border-primary shadow-sm'
+                        : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100';
+                    return `
+                        <button type="button" onclick="selectBookIcon('${icon}')" class="${cls} border rounded-xl py-2.5 flex items-center justify-center text-sm transition">
+                            <i class="fas ${icon}"></i>
+                        </button>`;
+                }).join('');
+            }
+
+            if (colorPicker) {
+                colorPicker.innerHTML = Object.entries(BOOK_COLORS).map(([key, obj]) => {
+                    const active = key === selectedColor;
+                    const ringCls = active ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-80 hover:opacity-100';
+                    return `
+                        <button type="button" onclick="selectBookColor('${key}')" aria-label="${key}" class="${obj.swatch} ${ringCls} w-7 h-7 rounded-full transition"></button>`;
+                }).join('');
+            }
+        };
+
+        window.selectBookIcon = (icon) => {
+            document.getElementById('book-icon').value = icon;
+            renderBookPickers(icon, document.getElementById('book-color').value);
+        };
+
+        window.selectBookColor = (colorKey) => {
+            document.getElementById('book-color').value = colorKey;
+            renderBookPickers(document.getElementById('book-icon').value, colorKey);
+        };
+
+        window.openBookModal = (isEdit = false) => {
+            hideBookWarning();
+            const modal = document.getElementById('modal-book');
+            const deleteBtn = document.getElementById('btn-book-delete');
+            const titleEl = document.getElementById('book-modal-title');
+
+            if (isEdit) {
+                const book = getActiveBook();
+                document.getElementById('book-edit-id').value = book.id;
+                document.getElementById('book-name').value = book.name;
+                document.getElementById('book-icon').value = book.icon || 'fa-wallet';
+                document.getElementById('book-color').value = book.color || 'indigo';
+                const expCats = (book.categories?.pengeluaran || []).filter(c => c !== 'Transfer Keluar');
+                document.getElementById('book-exp-cats').value = expCats.join(', ');
+                titleEl.innerHTML = '<i class="fas fa-sliders text-primary"></i> Edit Modul';
+                if (!book.isDefault && book.id !== 'kas-keluarga' && books.length > 1) {
+                    deleteBtn.classList.remove('hidden');
+                } else {
+                    deleteBtn.classList.add('hidden');
+                }
+                renderBookPickers(book.icon || 'fa-wallet', book.color || 'indigo');
+            } else {
+                document.getElementById('book-edit-id').value = '';
+                document.getElementById('book-name').value = '';
+                document.getElementById('book-icon').value = 'fa-wallet';
+                document.getElementById('book-color').value = 'indigo';
+                document.getElementById('book-exp-cats').value = 'Operasional, Perlengkapan, Lainnya';
+                titleEl.innerHTML = '<i class="fas fa-plus-circle text-primary"></i> Tambah Modul Baru';
+                deleteBtn.classList.add('hidden');
+                renderBookPickers('fa-wallet', 'indigo');
+            }
+
+            modal.classList.remove('hidden');
+        };
+
+        window.closeBookModal = () => {
+            document.getElementById('modal-book').classList.add('hidden');
+        };
+
+        const slugifyBookId = (name) => {
+            const base = String(name || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 24) || 'modul';
+            if (!books.some(b => b.id === base)) return base;
+            return `${base}-${Math.random().toString(36).slice(2, 6)}`;
+        };
+
+        document.getElementById('book-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSavingBook) return;
+            hideBookWarning();
+
+            const editId = document.getElementById('book-edit-id').value;
+            const name = document.getElementById('book-name').value.trim();
+            const icon = BOOK_ICONS.includes(document.getElementById('book-icon').value)
+                ? document.getElementById('book-icon').value
+                : 'fa-wallet';
+            const color = BOOK_COLORS[document.getElementById('book-color').value]
+                ? document.getElementById('book-color').value
+                : 'indigo';
+
+            if (!name) {
+                showBookWarning('Nama modul tidak boleh kosong!');
+                return;
+            }
+
+            const rawCats = document.getElementById('book-exp-cats').value
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+            const uniqueExpCats = [...new Set(rawCats)];
+            if (uniqueExpCats.length === 0) uniqueExpCats.push('Lainnya');
+            if (!uniqueExpCats.includes('Transfer Keluar')) uniqueExpCats.push('Transfer Keluar');
+
+            const btn = document.getElementById('btn-book-submit');
+            isSavingBook = true;
+            btn.disabled = true;
+            btn.innerText = 'MENYIMPAN...';
+
+            try {
+                let nextBooks = [...books];
+                let targetBookId = editId;
+
+                if (editId) {
+                    nextBooks = nextBooks.map((b) => {
+                        if (b.id !== editId) return b;
+                        const incCats = Array.isArray(b.categories?.pemasukan) && b.categories.pemasukan.length > 0
+                            ? b.categories.pemasukan
+                            : ['Pemasukan', 'Transfer Masuk', 'Lainnya'];
+                        return {
+                            ...b,
+                            name,
+                            icon,
+                            color,
+                            categories: {
+                                pemasukan: incCats,
+                                pengeluaran: uniqueExpCats
+                            }
+                        };
+                    });
+                } else {
+                    targetBookId = slugifyBookId(name);
+                    nextBooks.push({
+                        id: targetBookId,
+                        name,
+                        icon,
+                        color,
+                        categories: {
+                            pemasukan: ['Alokasi Dana', 'Pemasukan', 'Transfer Masuk', 'Lainnya'],
+                            pengeluaran: uniqueExpCats
+                        }
+                    });
+                }
+
+                await setDoc(doc(db, 'artifacts', appId, 'meta', 'books'), {
+                    items: nextBooks,
+                    updatedAt: serverTimestamp()
+                });
+
+                books = nextBooks;
+                window.closeBookModal();
+                switchBook(targetBookId, !editId);
+                if (editId) renderBookSwitcher();
+            } catch (err) {
+                console.error("Gagal menyimpan modul:", err);
+                showBookWarning('Gagal menyimpan modul. Periksa koneksi internet Anda.');
+            } finally {
+                isSavingBook = false;
+                btn.disabled = false;
+                btn.innerText = 'SIMPAN MODUL';
+            }
+        });
+
+        window.deleteCurrentBook = async () => {
+            const bookId = document.getElementById('book-edit-id').value;
+            const book = books.find(b => b.id === bookId);
+            if (!book || book.isDefault || book.id === 'kas-keluarga' || books.length <= 1) {
+                showBookWarning('Modul utama tidak dapat dihapus.');
+                return;
+            }
+
+            if (!confirm(`Hapus modul "${book.name}" beserta seluruh transaksinya? Tindakan ini tidak dapat dibatalkan.`)) return;
+
+            const deleteBtn = document.getElementById('btn-book-delete');
+            deleteBtn.disabled = true;
+
+            try {
+                const txSnap = await getDocs(getTxCollectionRef(bookId));
+                const refsToDelete = txSnap.docs.map(d => d.ref);
+                refsToDelete.push(getSummaryDocRef(bookId));
+
+                for (let i = 0; i < refsToDelete.length; i += 450) {
+                    const batch = writeBatch(db);
+                    refsToDelete.slice(i, i + 450).forEach(r => batch.delete(r));
+                    await batch.commit();
+                }
+
+                const nextBooks = books.filter(b => b.id !== bookId);
+                await setDoc(doc(db, 'artifacts', appId, 'meta', 'books'), {
+                    items: nextBooks,
+                    updatedAt: serverTimestamp()
+                });
+
+                books = nextBooks;
+                reportMonthCache.clear();
+                window.closeBookModal();
+                switchBook('kas-keluarga', true);
+            } catch (err) {
+                console.error("Gagal menghapus modul:", err);
+                showBookWarning('Gagal menghapus modul. Periksa koneksi Anda.');
+            } finally {
+                deleteBtn.disabled = false;
+            }
+        };
+
+        window.openTransferModal = () => {
+            if (books.length < 2) {
+                alert('Minimal dibutuhkan 2 modul untuk melakukan transfer antar modul.');
+                return;
+            }
+            hideTrfWarning();
+            const fromSel = document.getElementById('trf-from');
+            const toSel = document.getElementById('trf-to');
+
+            fromSel.innerHTML = '';
+            toSel.innerHTML = '';
+            books.forEach((b) => {
+                const o1 = document.createElement('option');
+                o1.value = b.id;
+                o1.textContent = b.name;
+                fromSel.appendChild(o1);
+
+                const o2 = document.createElement('option');
+                o2.value = b.id;
+                o2.textContent = b.name;
+                toSel.appendChild(o2);
+            });
+
+            fromSel.value = activeBookId;
+            const other = books.find(b => b.id !== activeBookId) || books[0];
+            toSel.value = other.id;
+
+            document.getElementById('trf-date').value = getTodayDateStr();
+            document.getElementById('trf-amount').value = '';
+            document.getElementById('trf-desc').value = '';
+            document.getElementById('modal-transfer').classList.remove('hidden');
+        };
+
+        window.closeTransferModal = () => {
+            document.getElementById('modal-transfer').classList.add('hidden');
+        };
+
+        const getBookCurrentBalance = async (bookId) => {
+            if (bookId === activeBookId) return globalBalance;
+            const summarySnap = await getDoc(getSummaryDocRef(bookId));
+            if (summarySnap.exists()) {
+                return Number(summarySnap.data().totalBalance) || 0;
+            }
+            const txSnap = await getDocs(getTxCollectionRef(bookId));
+            let bal = 0;
+            txSnap.forEach((d) => {
+                const tx = d.data();
+                bal += getTxImpact(tx.type, Number(tx.amount) || 0).bal;
+            });
+            return bal;
+        };
+
+        document.getElementById('transfer-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isTransferring) return;
+            hideTrfWarning();
+
+            const fromId = document.getElementById('trf-from').value;
+            const toId = document.getElementById('trf-to').value;
+            const date = document.getElementById('trf-date').value;
+            const rawAmount = document.getElementById('trf-amount').value.replace(/\D/g, '');
+            const amount = parseInt(rawAmount, 10);
+            const userDesc = document.getElementById('trf-desc').value.trim();
+
+            if (fromId === toId) {
+                showTrfWarning('Modul asal dan modul tujuan harus berbeda!');
+                return;
+            }
+            if (!Number.isFinite(amount) || amount <= 0) {
+                showTrfWarning('Nominal transfer harus lebih besar dari Rp 0!');
+                return;
+            }
+            if (!date) {
+                showTrfWarning('Tanggal wajib diisi!');
+                return;
+            }
+
+            const fromBook = books.find(b => b.id === fromId);
+            const toBook = books.find(b => b.id === toId);
+            if (!fromBook || !toBook) {
+                showTrfWarning('Modul asal atau tujuan tidak ditemukan.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-trf-submit');
+            isTransferring = true;
+            btn.disabled = true;
+            btn.innerText = 'MEMPROSES...';
+
+            try {
+                const sourceBalance = await getBookCurrentBalance(fromId);
+                if (amount > sourceBalance) {
+                    showTrfWarning(`Saldo modul "${fromBook.name}" tidak cukup (${formatRp(sourceBalance)})!`);
+                    return;
+                }
+
+                const transferGroupId = `trf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                const outDesc = userDesc ? `Transfer ke ${toBook.name}: ${userDesc}` : `Transfer ke ${toBook.name}`;
+                const inDesc = userDesc ? `Transfer dari ${fromBook.name}: ${userDesc}` : `Transfer dari ${fromBook.name}`;
+
+                const batch = writeBatch(db);
+                batch.set(doc(getTxCollectionRef(fromId)), {
+                    type: 'pengeluaran',
+                    category: 'Transfer Keluar',
+                    amount,
+                    date,
+                    desc: outDesc,
+                    transferGroupId,
+                    transferPeerBookId: toId,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                });
+                batch.set(getSummaryDocRef(fromId), {
+                    totalBalance: increment(-amount),
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+
+                batch.set(doc(getTxCollectionRef(toId)), {
+                    type: 'pemasukan',
+                    category: 'Transfer Masuk',
+                    amount,
+                    date,
+                    desc: inDesc,
+                    transferGroupId,
+                    transferPeerBookId: fromId,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                });
+                batch.set(getSummaryDocRef(toId), {
+                    totalBalance: increment(amount),
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+
+                await batch.commit();
+                reportMonthCache.clear();
+                window.closeTransferModal();
+            } catch (err) {
+                console.error("Gagal transfer antar modul:", err);
+                showTrfWarning('Gagal memproses transfer. Periksa koneksi Anda.');
+            } finally {
+                isTransferring = false;
+                btn.disabled = false;
+                btn.innerText = 'TRANSFER SEKARANG';
+            }
+        });
 
         const renderCategoryChart = (transactions, containerId, cardId) => {
             const container = document.getElementById(containerId);
@@ -843,17 +1525,17 @@
         window.handleMonthChange = () => {
             const month = document.getElementById('filter-month').value;
             if (useSummaryMode) {
-                subscribeToMonth(month);
+                subscribeToMonth(activeBookId, month);
             } else {
                 updateView();
             }
         };
 
         window.goHome = () => {
-            const reportModal = document.getElementById('modal-report');
-            const txModal = document.getElementById('modal-transaction');
-            if (reportModal) reportModal.classList.add('hidden');
-            if (txModal) txModal.classList.add('hidden');
+            ['modal-report', 'modal-transaction', 'modal-book', 'modal-transfer'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
             const mainEl = document.querySelector('main');
             if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
         };
@@ -990,25 +1672,27 @@
 
         window.generateReport = async () => {
             const month = document.getElementById('report-filter-month').value;
+            const book = getActiveBook();
+            const cacheKey = `${activeBookId}:${month}`;
             let monthData = [];
 
             if (!useSummaryMode) {
                 monthData = (allTransactionsFallback || []).filter(tx => getMonthFromDate(tx.date) === month);
             } else if (month === currentSubscribedMonth) {
                 monthData = monthTransactions;
-            } else if (reportMonthCache.has(month)) {
-                monthData = reportMonthCache.get(month);
+            } else if (reportMonthCache.has(cacheKey)) {
+                monthData = reportMonthCache.get(cacheKey);
             } else {
                 try {
                     const q = query(
-                        collection(db, 'artifacts', appId, 'transactions'),
+                        getTxCollectionRef(activeBookId),
                         where('date', '>=', `${month}-01`),
                         where('date', '<=', `${month}-31`),
                         orderBy('date', 'desc')
                     );
                     const snap = await getDocs(q);
                     monthData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    reportMonthCache.set(month, monthData);
+                    reportMonthCache.set(cacheKey, monthData);
                 } catch (err) {
                     console.error("Gagal memuat data laporan:", err);
                     monthData = [];
@@ -1044,9 +1728,10 @@
 
             tbody.innerHTML = rows.join('');
 
-            lastReportData = { month, items: sortedReport, income: rInc, expense: rExp };
+            lastReportData = { bookId: book.id, bookName: book.name, month, items: sortedReport, income: rInc, expense: rExp };
             renderCategoryChart(monthData, 'report-category-body', 'report-category-section');
 
+            document.getElementById('report-book-name').innerText = `MODUL: ${book.name.toUpperCase()}`;
             document.getElementById('report-period-text').innerText = `PERIODE: ${formatMonthYear(month).toUpperCase()}`;
             document.getElementById('report-timestamp').innerText = `Dibuat: ${formatTimestampNow()}`;
             document.getElementById('report-inc').innerText = formatRp(rInc);
@@ -1074,15 +1759,16 @@
         };
 
         window.exportCSV = () => {
-            const { month, items } = lastReportData;
+            const { bookId, bookName, month, items } = lastReportData;
             if (!items || items.length === 0) {
                 alert('Tidak ada data transaksi pada periode ini untuk diekspor.');
                 return;
             }
-            const header = ['Tanggal', 'Deskripsi', 'Kategori', 'Tipe', 'Nominal'];
+            const header = ['Modul', 'Tanggal', 'Deskripsi', 'Kategori', 'Tipe', 'Nominal'];
             const lines = [header.map(csvEscape).join(',')];
             items.forEach((tx) => {
                 lines.push([
+                    bookName || getActiveBook().name,
                     tx.date || '',
                     tx.desc || '',
                     tx.category || 'Umum',
@@ -1091,15 +1777,21 @@
                 ].map(csvEscape).join(','));
             });
             const bom = '\uFEFF';
-            triggerDownload(bom + lines.join('\r\n'), 'text/csv;charset=utf-8;', `fintrack-laporan-${month || getCurrentMonthStr()}.csv`);
+            const slug = bookId || activeBookId || 'modul';
+            triggerDownload(bom + lines.join('\r\n'), 'text/csv;charset=utf-8;', `fintrack-laporan-${slug}-${month || getCurrentMonthStr()}.csv`);
         };
 
         window.exportJSON = () => {
-            const { month, items, income, expense } = lastReportData;
+            const { bookId, bookName, month, items, income, expense } = lastReportData;
+            const activeBook = getActiveBook();
             const payload = {
                 app: 'FinTrack',
-                version: '1.2.0',
+                version: '1.3.0',
                 exportedAt: new Date().toISOString(),
+                book: {
+                    id: bookId || activeBook.id,
+                    name: bookName || activeBook.name
+                },
                 period: month || getCurrentMonthStr(),
                 summary: {
                     globalBalance,
@@ -1117,7 +1809,8 @@
                     amount: Number(tx.amount) || 0
                 }))
             };
-            triggerDownload(JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;', `fintrack-backup-${month || getCurrentMonthStr()}.json`);
+            const slug = bookId || activeBook.id || 'modul';
+            triggerDownload(JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;', `fintrack-backup-${slug}-${month || getCurrentMonthStr()}.json`);
         };
 
         window.toggleTransactionModal = () => {
@@ -1166,15 +1859,15 @@
                 if (useSummaryMode) {
                     const impact = getTxImpact(tx.type, Number(tx.amount) || 0);
                     const batch = writeBatch(db);
-                    batch.delete(doc(db, 'artifacts', appId, 'transactions', id));
-                    batch.set(doc(db, 'artifacts', appId, 'meta', 'summary'), {
+                    batch.delete(getTxDocRef(activeBookId, id));
+                    batch.set(getSummaryDocRef(activeBookId), {
                         totalBalance: increment(-impact.bal),
                         totalDebt: increment(-impact.debt),
                         updatedAt: serverTimestamp()
                     }, { merge: true });
                     await batch.commit();
                 } else {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'transactions', id));
+                    await deleteDoc(getTxDocRef(activeBookId, id));
                 }
                 reportMonthCache.clear();
             } catch (err) {
@@ -1247,15 +1940,15 @@
             try {
                 if (useSummaryMode) {
                     const batch = writeBatch(db);
-                    const summaryRef = doc(db, 'artifacts', appId, 'meta', 'summary');
+                    const summaryRef = getSummaryDocRef(activeBookId);
                     const balDelta = newImpact.bal - oldImpact.bal;
                     const debtDelta = newImpact.debt - oldImpact.debt;
 
                     if (id) {
-                        batch.update(doc(db, 'artifacts', appId, 'transactions', id), data);
+                        batch.update(getTxDocRef(activeBookId, id), data);
                     } else {
                         data.createdAt = serverTimestamp();
-                        batch.set(doc(collection(db, 'artifacts', appId, 'transactions')), data);
+                        batch.set(doc(getTxCollectionRef(activeBookId)), data);
                     }
 
                     batch.set(summaryRef, {
@@ -1266,10 +1959,10 @@
 
                     await batch.commit();
                 } else {
-                    if (id) await updateDoc(doc(db, 'artifacts', appId, 'transactions', id), data);
+                    if (id) await updateDoc(getTxDocRef(activeBookId, id), data);
                     else {
                         data.createdAt = serverTimestamp();
-                        await addDoc(collection(db, 'artifacts', appId, 'transactions'), data);
+                        await addDoc(getTxCollectionRef(activeBookId), data);
                     }
                 }
 
@@ -1287,6 +1980,10 @@
 
         // Mengatur agar setiap kali nominal diketik, otomatis ditambahkan titik pemisah ribuan
         document.getElementById('inp-amount').addEventListener('input', (e) => {
+            e.target.value = formatInputAmount(e.target.value);
+        });
+
+        document.getElementById('trf-amount').addEventListener('input', (e) => {
             e.target.value = formatInputAmount(e.target.value);
         });
 
