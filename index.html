@@ -89,7 +89,7 @@
             </button>
         </nav>
         <div class="p-4 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-            <span>FinTrack v1.3.2</span>
+            <span>FinTrack v1.3.3</span>
             <span id="net-status-desktop" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online
             </span>
@@ -128,7 +128,7 @@
             </div>
 
             <!-- Cards Section -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+            <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
                 <!-- Balance -->
                 <div id="balance-card" class="bg-indigo-600 rounded-2xl p-4 md:p-5 text-white shadow-xl transition-colors">
                     <div class="flex justify-between items-center mb-1 gap-2">
@@ -146,14 +146,14 @@
                 </div>
 
                 <!-- Cashbon -->
-                <div class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+                <div id="card-cashbon" class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
                     <p class="text-[9px] text-slate-400 uppercase font-bold mb-1">Total Cashbon</p>
                     <h2 id="display-debt" class="text-xl md:text-2xl font-black text-orange-600 truncate">Rp 0</h2>
                     <p class="text-[8px] text-slate-400 mt-2 italic">*Hutang yang belum dilunasi</p>
                 </div>
 
                 <!-- Daily Limit -->
-                <div class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+                <div id="card-daily-limit" class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
                     <div class="flex justify-between items-start">
                         <div class="flex-1 min-w-0">
                             <p class="text-[9px] text-slate-400 uppercase font-bold mb-1">Limit Harian</p>
@@ -341,7 +341,7 @@
                 </div>
 
                 <!-- Stats Overview -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                <div id="report-stats-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                     <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
                         <p class="text-[8px] font-black text-emerald-600 uppercase mb-1">Pemasukan</p>
                         <p id="report-inc" class="text-xs md:text-sm font-black text-emerald-700">Rp 0</p>
@@ -354,7 +354,7 @@
                         <p class="text-[8px] font-black text-slate-500 uppercase mb-1">Saldo Bersih</p>
                         <p id="report-bal" class="text-xs md:text-sm font-black text-slate-900">Rp 0</p>
                     </div>
-                    <div class="p-3 rounded-xl bg-orange-50 border border-orange-100">
+                    <div id="report-debt-card" class="p-3 rounded-xl bg-orange-50 border border-orange-100">
                         <p class="text-[8px] font-black text-orange-600 uppercase mb-1">Total Cashbon</p>
                         <p id="report-debt" class="text-xs md:text-sm font-black text-orange-700">Rp 0</p>
                     </div>
@@ -823,6 +823,46 @@
             applyBadge(mobileBadge, true);
         };
 
+        const updateBookFeatureVisibility = () => {
+            const isMain = isDefaultBookId(activeBookId);
+
+            const cashbonCard = document.getElementById('card-cashbon');
+            const dailyCard = document.getElementById('card-daily-limit');
+            const cardsGrid = document.getElementById('cards-grid');
+            const reportDebtCard = document.getElementById('report-debt-card');
+            const reportStatsGrid = document.getElementById('report-stats-grid');
+
+            if (cashbonCard) cashbonCard.classList.toggle('hidden', !isMain);
+            if (dailyCard) dailyCard.classList.toggle('hidden', !isMain);
+            if (cardsGrid) {
+                cardsGrid.className = isMain
+                    ? 'grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4'
+                    : 'grid grid-cols-1 gap-3 md:gap-4';
+            }
+
+            if (reportDebtCard) reportDebtCard.classList.toggle('hidden', !isMain);
+            if (reportStatsGrid) {
+                reportStatsGrid.className = isMain
+                    ? 'grid grid-cols-2 md:grid-cols-4 gap-3 mb-6'
+                    : 'grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6';
+            }
+
+            ['filter-type', 'inp-type'].forEach((selId) => {
+                const sel = document.getElementById(selId);
+                if (!sel) return;
+                ['cashbon', 'bayar_cashbon'].forEach((val) => {
+                    const opt = sel.querySelector(`option[value="${val}"]`);
+                    if (opt) {
+                        opt.hidden = !isMain;
+                        opt.disabled = !isMain;
+                    }
+                });
+                if (!isMain && (sel.value === 'cashbon' || sel.value === 'bayar_cashbon')) {
+                    sel.value = selId === 'filter-type' ? 'semua' : 'pemasukan';
+                }
+            });
+        };
+
         const renderBookSwitcher = () => {
             const container = document.getElementById('book-switcher-list');
             if (!container) return;
@@ -850,6 +890,8 @@
                 const colorObj = getBookColorObj(activeBook.color);
                 cardEl.className = `${colorObj.cardBg} rounded-2xl p-4 md:p-5 text-white shadow-xl transition-colors`;
             }
+
+            updateBookFeatureVisibility();
         };
 
         // Fungsi pembantu untuk mengubah angka mentah menjadi berformat titik (1000000 -> 1.000.000)
@@ -1115,7 +1157,9 @@
         window.resyncSummary = async () => {
             if (isResyncing) return;
             const activeBook = getActiveBook();
-            if (!confirm(`Hitung ulang total saldo & cashbon modul "${activeBook.name}" dari seluruh riwayat transaksinya?`)) return;
+            const isMain = isDefaultBookId(activeBookId);
+            const targetLabel = isMain ? 'total saldo & cashbon' : 'total saldo';
+            if (!confirm(`Hitung ulang ${targetLabel} modul "${activeBook.name}" dari seluruh riwayat transaksinya?`)) return;
 
             const icon = document.getElementById('resync-icon');
             isResyncing = true;
@@ -1149,7 +1193,7 @@
                 globalDebt = totalDebt;
                 reportMonthCache.clear();
                 updateView();
-                alert(`Saldo & cashbon modul "${activeBook.name}" berhasil disinkronkan ulang.`);
+                alert(`${isMain ? 'Saldo & cashbon' : 'Saldo'} modul "${activeBook.name}" berhasil disinkronkan ulang.`);
             } catch (err) {
                 console.error("Gagal sinkron ulang:", err);
                 alert('Gagal menghitung ulang saldo. Periksa koneksi internet Anda.');
@@ -1629,7 +1673,9 @@
 
             renderCategoryChart(monthOnly, 'category-chart-body', 'category-chart-card');
             renderTable(filtered);
-            updateDailyLimit(targetMonth, globalBalance);
+            if (isDefaultBookId(activeBookId)) {
+                updateDailyLimit(targetMonth, globalBalance);
+            }
         };
 
         const renderTable = (data) => {
@@ -1770,6 +1816,7 @@
 
             lastReportData = { bookId: book.id, bookName: book.name, month, items: sortedReport, income: rInc, expense: rExp };
             renderCategoryChart(monthData, 'report-category-body', 'report-category-section');
+            updateBookFeatureVisibility();
 
             document.getElementById('report-book-name').innerText = `MODUL: ${book.name.toUpperCase()}`;
             document.getElementById('report-period-text').innerText = `PERIODE: ${formatMonthYear(month).toUpperCase()}`;
@@ -1826,7 +1873,7 @@
             const activeBook = getActiveBook();
             const payload = {
                 app: 'FinTrack',
-                version: '1.3.2',
+                version: '1.3.3',
                 exportedAt: new Date().toISOString(),
                 book: {
                     id: bookId || activeBook.id,
