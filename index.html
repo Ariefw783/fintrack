@@ -89,7 +89,7 @@
             </button>
         </nav>
         <div class="p-4 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-            <span>FinTrack v1.3.3</span>
+            <span>FinTrack v1.3.4</span>
             <span id="net-status-desktop" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online
             </span>
@@ -114,14 +114,28 @@
 
         <div class="p-3 md:p-6 max-w-6xl mx-auto space-y-4 md:space-y-6">
 
-            <!-- Module Switcher Bar -->
-            <div class="bg-white rounded-2xl p-2.5 border border-slate-200 shadow-sm flex items-center gap-2">
-                <div id="book-switcher-list" class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-1 py-0.5"></div>
+            <!-- Module Switcher Bar (Dropdown) -->
+            <div class="bg-white rounded-2xl p-2.5 border border-slate-200 shadow-sm flex items-center gap-2 relative z-20">
+                <div id="book-dropdown-wrapper" class="relative flex-1 min-w-0">
+                    <button type="button" id="book-dropdown-btn" onclick="toggleBookDropdown()" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left transition">
+                        <span class="flex items-center gap-2 min-w-0">
+                            <span id="book-dropdown-badge" class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-[11px] shrink-0">
+                                <i id="book-dropdown-icon" class="fas fa-wallet"></i>
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-[8px] font-bold text-slate-400 uppercase leading-none mb-0.5">Modul Aktif</span>
+                                <span id="book-dropdown-label" class="block text-xs font-extrabold text-slate-800 truncate">Dompet Utama</span>
+                            </span>
+                        </span>
+                        <i id="book-dropdown-chevron" class="fas fa-chevron-down text-[10px] text-slate-400 shrink-0 transition-transform"></i>
+                    </button>
+                    <div id="book-dropdown-menu" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-40 max-h-64 overflow-y-auto custom-scrollbar"></div>
+                </div>
                 <div class="flex items-center gap-1.5 shrink-0 border-l border-slate-200 pl-2">
-                    <button onclick="openBookModal(true)" title="Kelola modul aktif" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2 rounded-xl text-xs transition">
+                    <button onclick="openBookModal(true)" title="Kelola modul aktif" class="bg-slate-100 hover:bg-slate-200 text-slate-600 p-2.5 rounded-xl text-xs transition">
                         <i class="fas fa-sliders"></i>
                     </button>
-                    <button onclick="openBookModal(false)" class="bg-primary hover:bg-indigo-700 text-white px-2.5 py-2 rounded-xl text-[10px] font-bold flex items-center gap-1 transition whitespace-nowrap">
+                    <button onclick="openBookModal(false)" class="bg-primary hover:bg-indigo-700 text-white px-2.5 py-2.5 rounded-xl text-[10px] font-bold flex items-center gap-1 transition whitespace-nowrap">
                         <i class="fas fa-plus"></i> Modul
                     </button>
                 </div>
@@ -863,32 +877,69 @@
             });
         };
 
+        const closeBookDropdown = () => {
+            const menu = document.getElementById('book-dropdown-menu');
+            const chevron = document.getElementById('book-dropdown-chevron');
+            if (menu) menu.classList.add('hidden');
+            if (chevron) chevron.classList.remove('rotate-180');
+        };
+
+        window.toggleBookDropdown = () => {
+            const menu = document.getElementById('book-dropdown-menu');
+            const chevron = document.getElementById('book-dropdown-chevron');
+            if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            menu.classList.toggle('hidden');
+            if (chevron) chevron.classList.toggle('rotate-180', willOpen);
+        };
+
         const renderBookSwitcher = () => {
-            const container = document.getElementById('book-switcher-list');
-            if (!container) return;
-
-            container.innerHTML = books.map((b) => {
-                const isActive = b.id === activeBookId;
-                const safeIcon = BOOK_ICONS.includes(b.icon) ? b.icon : 'fa-wallet';
-                const colorObj = getBookColorObj(b.color);
-                const cls = isActive
-                    ? colorObj.chipActive
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-600';
-                return `
-                    <button onclick="selectBook('${escapeHtml(b.id)}')" class="${cls} px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition">
-                        <i class="fas ${safeIcon}"></i>
-                        <span>${escapeHtml(b.name)}</span>
-                    </button>`;
-            }).join('');
-
+            const menu = document.getElementById('book-dropdown-menu');
             const activeBook = getActiveBook();
+            const activeSafeIcon = BOOK_ICONS.includes(activeBook.icon) ? activeBook.icon : 'fa-wallet';
+            const activeColorObj = getBookColorObj(activeBook.color);
+
+            const badgeEl = document.getElementById('book-dropdown-badge');
+            const iconEl = document.getElementById('book-dropdown-icon');
+            const dropdownLabelEl = document.getElementById('book-dropdown-label');
+
+            if (badgeEl) {
+                badgeEl.className = `w-6 h-6 rounded-lg ${activeColorObj.swatch} text-white flex items-center justify-center text-[11px] shrink-0`;
+            }
+            if (iconEl) {
+                iconEl.className = `fas ${activeSafeIcon}`;
+            }
+            if (dropdownLabelEl) {
+                dropdownLabelEl.innerText = activeBook.name;
+            }
+
+            if (menu) {
+                menu.innerHTML = books.map((b) => {
+                    const isActive = b.id === activeBookId;
+                    const safeIcon = BOOK_ICONS.includes(b.icon) ? b.icon : 'fa-wallet';
+                    const colorObj = getBookColorObj(b.color);
+                    const rowCls = isActive
+                        ? 'bg-slate-100 text-slate-900 font-extrabold'
+                        : 'text-slate-700 hover:bg-slate-50 font-semibold';
+                    return `
+                        <button type="button" onclick="selectBook('${escapeHtml(b.id)}')" class="${rowCls} w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-xs transition">
+                            <span class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-6 h-6 rounded-lg ${colorObj.swatch} text-white flex items-center justify-center text-[11px] shrink-0">
+                                    <i class="fas ${safeIcon}"></i>
+                                </span>
+                                <span class="truncate">${escapeHtml(b.name)}</span>
+                            </span>
+                            ${isActive ? '<i class="fas fa-check text-primary text-[10px] shrink-0"></i>' : ''}
+                        </button>`;
+                }).join('');
+            }
+
             const labelEl = document.getElementById('active-book-label');
             if (labelEl) labelEl.innerText = activeBook.name;
 
             const cardEl = document.getElementById('balance-card');
             if (cardEl) {
-                const colorObj = getBookColorObj(activeBook.color);
-                cardEl.className = `${colorObj.cardBg} rounded-2xl p-4 md:p-5 text-white shadow-xl transition-colors`;
+                cardEl.className = `${activeColorObj.cardBg} rounded-2xl p-4 md:p-5 text-white shadow-xl transition-colors`;
             }
 
             updateBookFeatureVisibility();
@@ -921,6 +972,16 @@
             updateNetworkStatus();
             window.addEventListener('online', updateNetworkStatus);
             window.addEventListener('offline', updateNetworkStatus);
+
+            document.addEventListener('click', (e) => {
+                const wrap = document.getElementById('book-dropdown-wrapper');
+                if (wrap && !wrap.contains(e.target)) {
+                    closeBookDropdown();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeBookDropdown();
+            });
 
             // Pendaftaran Service Worker untuk PWA
             if ('serviceWorker' in navigator) {
@@ -1091,6 +1152,7 @@
         };
 
         window.selectBook = (bookId) => {
+            closeBookDropdown();
             switchBook(bookId, false);
         };
 
@@ -1241,6 +1303,7 @@
         };
 
         window.openBookModal = (isEdit = false) => {
+            closeBookDropdown();
             hideBookWarning();
             const modal = document.getElementById('modal-book');
             const deleteBtn = document.getElementById('btn-book-delete');
@@ -1616,6 +1679,7 @@
         };
 
         window.goHome = () => {
+            closeBookDropdown();
             ['modal-report', 'modal-transaction', 'modal-book', 'modal-transfer'].forEach((id) => {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
@@ -1873,7 +1937,7 @@
             const activeBook = getActiveBook();
             const payload = {
                 app: 'FinTrack',
-                version: '1.3.3',
+                version: '1.3.4',
                 exportedAt: new Date().toISOString(),
                 book: {
                     id: bookId || activeBook.id,
